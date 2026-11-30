@@ -12,6 +12,7 @@ entries are PR-scoped.
 
 ### Changed
 
+- The `eval-papers.yaml` checkout of qte77/.github (for `decide.py`) moves from v0.1.2 to the v0.1.3 tag commit; `decide.py` is the same in both tags, so this is for consistency only
 - Re-pinned the qte77/.github reusable workflows (`bump-version.yml`, `publish-release.yml`, `tag-release.yml`) from v0.1.2 to the v0.1.3 tag commit: the bump fails when the base branch moved after its checkout (qte77/.github#82), and Release notes drop a trailing `---` separator (qte77/.github#84)
 - `bump-my-version.yaml` is now a thin caller of the `qte77/.github` reusable `bump-version.yml`, pinned to `v0.1.2` in tag form (#79). The CHANGELOG `[Unreleased]` promotion moved from an inline `awk` step into `[tool.bumpversion]` in `pyproject.toml`; the bump PR keeps its `feat(release): vX.Y.Z` title, and its commit is now signed through the API.
 
