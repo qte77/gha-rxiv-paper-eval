@@ -181,6 +181,10 @@ class Settings(BaseSettings):
     # GH_TOKEN (which also authenticates the unrelated `gh api` feed fetch).
     # Workflow secret: `llm-api-key`.
     llm_api_key: str = ""
+    # Ask the extraction call for a JSON object (`response_format`). Opt-in:
+    # whether Cloudflare Workers AI honours it on `/v1/chat/completions` is
+    # unverified; a 400/422 falls back to the plain call (#111).
+    extraction_json_mode: bool = False
     # Directory holding a checkout of qte77/.github's `actions/decide/`
     # (containing `decide.py`), imported directly — see `_load_decide`. Empty
     # (default) disables the decide() gate entirely: the relevance pass runs
@@ -621,20 +625,23 @@ def _parse_chat_completion(raw: bytes, url: str) -> str:
         raise RuntimeError(f"Unexpected response shape from {host}: {snippet}") from exc
 
 
-def _github_models_call(model: str, system_prompt: str, user_prompt: str, max_tokens: int) -> str:
+def _github_models_call(
+    model: str, system_prompt: str, user_prompt: str, max_tokens: int, json_mode: bool = False
+) -> str:
     settings = Settings()
     url = _resolve_models_url(settings)
-    payload = json.dumps(
-        {
-            "model": model,
-            "temperature": 0,
-            "max_tokens": max_tokens,
-            "messages": [
-                {"role": "system", "content": system_prompt},
-                {"role": "user", "content": user_prompt},
-            ],
-        }
-    ).encode("utf-8")
+    body: dict[str, Any] = {
+        "model": model,
+        "temperature": 0,
+        "max_tokens": max_tokens,
+        "messages": [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_prompt},
+        ],
+    }
+    if json_mode:
+        body["response_format"] = {"type": "json_object"}
+    payload = json.dumps(body).encode("utf-8")
     raw = _urlopen_bytes(
         url,
         data=payload,
@@ -648,8 +655,12 @@ def _github_models_call(model: str, system_prompt: str, user_prompt: str, max_to
     return _parse_chat_completion(raw, url)
 
 
-def gh_models_rest(model: str, system_prompt: str, user_prompt: str, max_tokens: int) -> str:
+def gh_models_rest(
+    model: str, system_prompt: str, user_prompt: str, max_tokens: int, json_mode: bool = False
+) -> str:
     """POST to GitHub Models REST and return the assistant message content.
+
+    `json_mode=True` adds `response_format: {"type": "json_object"}` (#111).
 
     Retries 429/5xx and transient network errors with exponential backoff.
     Honors RXIV_EVAL_OFFLINE=1 to skip the network entirely (returns a stub).
@@ -658,9 +669,26 @@ def gh_models_rest(model: str, system_prompt: str, user_prompt: str, max_tokens:
     if settings.offline:
         return _with_retry(lambda: _stub_response(user_prompt), settings)
     return _with_retry(
-        lambda: _github_models_call(model, system_prompt, user_prompt, max_tokens),
+        lambda: _github_models_call(model, system_prompt, user_prompt, max_tokens, json_mode),
         settings,
     )
+
+
+def _extraction_call(settings: Settings, model: str, system_prompt: str, user_prompt: str) -> str:
+    """One extraction call, in JSON mode when opted in (#111).
+
+    A 400/422 means the provider rejects `response_format`; fall back to the
+    plain call. Credential and other errors propagate unchanged.
+    """
+    if not settings.extraction_json_mode:
+        return gh_models_rest(model, system_prompt, user_prompt, max_tokens=512)
+    try:
+        return gh_models_rest(model, system_prompt, user_prompt, max_tokens=512, json_mode=True)
+    except RuntimeError as exc:
+        if not str(exc).startswith(("HTTP 400", "HTTP 422")):
+            raise
+        print(f"WARN: JSON mode rejected, retrying without it: {exc}", file=sys.stderr)
+        return gh_models_rest(model, system_prompt, user_prompt, max_tokens=512)
 
 
 def _load_decide(decide_dir: Path) -> Callable[..., dict[str, dict[str, Any]]]:
@@ -826,7 +854,8 @@ def extract_fields(abstract: str, *, model: str, system_prompt: str) -> Extracte
     """Run the structured-extraction prompt and return parsed fields."""
     if not abstract:
         return ExtractedFields()
-    raw = gh_models_rest(model, system_prompt, abstract, max_tokens=512)
+    settings = Settings()
+    raw = _extraction_call(settings, model, system_prompt, abstract)
     fields = _parse_extraction(raw)
     if "_raw" not in fields.model_dump():
         return fields
@@ -834,7 +863,7 @@ def extract_fields(abstract: str, *, model: str, system_prompt: str) -> Extracte
     # a missing comma); one provider-neutral retry recovers most of them (#111).
     retry_prompt = f"{abstract}\n\n{_EXTRACTION_RETRY_NOTE}"
     try:
-        raw = gh_models_rest(model, system_prompt, retry_prompt, max_tokens=512)
+        raw = _extraction_call(settings, model, system_prompt, retry_prompt)
     except RuntimeError as exc:
         # Reason: the first reply was unparseable; keep it so the paper still
         # counts as a parse failure instead of an empty extraction.
