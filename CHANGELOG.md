@@ -8,6 +8,7 @@ entries are PR-scoped.
 
 ### Added
 
+- `ArxivCsvRow` accepts the renamed arxiv producer headers (`Date`, `DOI`, `Category`) as well as the legacy ones (`Published`, `ID`, `Categories`), so the eval keeps working across the gha-rxiv-feed-action header rename (qte77/gha-rxiv-feed-action#107)
 - Licensed under Apache-2.0: `LICENSE`, the `license` field in `pyproject.toml`, and a README badge and section.
 
 ### Changed

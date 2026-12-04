@@ -206,7 +206,8 @@ Secrets:
 | Server | Producer CSV columns |
 | --- | --- |
 | `biorxiv`, `medrxiv` | `Date,ISOWeek,DOI,Version,Category,Title,Authors,Abstract` |
-| `arxiv` | `Published,ISOWeek,Updated,ID,Version,Title,Categories,Authors,Abstract` |
+| `arxiv` | `Published,ISOWeek,Updated,ID,Version,Title,Categories,Authors,Abstract` (legacy) |
+| `arxiv` | `Date,ISOWeek,Updated,DOI,Version,Title,Category,Authors,Abstract` (`Date` = first 10 chars of `Published`) |
 
 Both shapes ship the `Abstract` inline as of `gha-rxiv-feed-action`
 v0.2.2 (= `MIN_FEED_SCHEMA_VERSION`); the eval script reads it directly
@@ -214,8 +215,8 @@ from the row. Older producer outputs that lack the column are rejected at
 `load_papers` with a `SystemExit` pointing the operator at the minimum
 feed-action release.
 
-The `ArxivCsvRow` pydantic adapter maps `Categories` (semicolon-separated)
-to `Paper.category` via `to_paper()` and passes `Authors` + `Abstract`
+The `ArxivCsvRow` pydantic adapter accepts both arxiv header sets above and maps
+`Categories`/`Category` (semicolon-separated) to `Paper.category` via `to_paper()` and passes `Authors` + `Abstract`
 through unchanged. Both Authors and Abstract default to `""` at the row
 model layer so older pre-9-col fixtures still validate; the load-time
 header check is what enforces the production minimum.

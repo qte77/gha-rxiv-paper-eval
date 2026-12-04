@@ -1,0 +1,4 @@
+Date,ISOWeek,Updated,DOI,Version,Title,Category,Authors,Abstract
+2024-06-13,24,2024-06-13T17:59:59Z,2406.09418,1,'VideoGPT+: Integrating Image and Video Encoders for Enhanced Video Understanding',cs.CV;cs.AI,"Doe, J.; Smith, A.","We present VideoGPT+, a unified video understanding model that combines image and video encoders."
+2024-06-13,24,2024-06-13T17:59:58Z,2406.09415,1,'An Image is Worth More Than 16x16 Patches: Exploring Transformers on Individual Pixels',cs.CV,"Roe, R.",Pixel-level transformers exceed patch-level baselines on dense prediction benchmarks.
+2024-06-13,24,2024-06-13T17:59:56Z,2406.09413,1,'Interpreting the Weight Space of Customized Diffusion Models',cs.LG;cs.CV,"Poe, P.",We probe the weight space of personalized diffusion models and identify interpretable directions.
