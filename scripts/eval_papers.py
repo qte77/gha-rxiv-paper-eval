@@ -39,7 +39,7 @@ import urllib.request
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, TypeVar
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import AliasChoices, BaseModel, ConfigDict, Field, ValidationError
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 if TYPE_CHECKING:
@@ -225,8 +225,9 @@ class Paper(BaseModel):
 class ArxivCsvRow(BaseModel):
     """Raw row of the arxiv producer CSV (`data/arxiv/<year>/<week>.csv`).
 
-    Schema differs from the biorxiv/medrxiv `Paper`: arxiv id replaces DOI
-    and title is single-quoted. Only the always-required fields are
+    Schema differs from the biorxiv/medrxiv `Paper`: title is single-quoted,
+    and the legacy header names (Published, ID, Categories) are accepted
+    alongside the new ones (Date, DOI, Category). Only the always-required fields are
     validated here; the rest are accepted via `extra="ignore"`.
     Categories/Authors/Abstract default to empty so older pre-9-col rows
     still validate at the model layer — the load-time header check in
@@ -234,11 +235,14 @@ class ArxivCsvRow(BaseModel):
     """
 
     model_config = ConfigDict(populate_by_name=True, extra="ignore")
-    published: str = Field(alias="Published")
-    arxiv_id: str = Field(alias="ID")
+    # Reason: gha-rxiv-feed-action#107 renames Published to Date (first 10
+    # chars), ID to DOI and Categories to Category; accept both header sets so
+    # the eval keeps working on old and new producer CSVs.
+    published: str = Field(validation_alias=AliasChoices("Date", "Published"))
+    arxiv_id: str = Field(validation_alias=AliasChoices("DOI", "ID"))
     version: str = Field(alias="Version")
     title: str = Field(alias="Title")
-    categories: str = Field(default="", alias="Categories")
+    categories: str = Field(default="", validation_alias=AliasChoices("Category", "Categories"))
     authors: str = Field(default="", alias="Authors")
     abstract: str = Field(default="", alias="Abstract")
 

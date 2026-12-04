@@ -1080,6 +1080,7 @@ class MainDecideIntegrationTests(unittest.TestCase):
 # ---------------------------------------------------------------------------
 
 _FIXTURE_ARXIV_PATH = pathlib.Path(__file__).parent / "fixtures" / "feed-arxiv-min.csv"
+_FIXTURE_ARXIV_NEW_PATH = pathlib.Path(__file__).parent / "fixtures" / "feed-arxiv-new-min.csv"
 
 
 class LoadPapersServerDispatchTests(unittest.TestCase):
@@ -1097,6 +1098,16 @@ class LoadPapersServerDispatchTests(unittest.TestCase):
         self.assertEqual(papers[0].iso_week, "24")
         # title is unquoted
         self.assertFalse(papers[0].title.startswith("'"))
+
+    def test_arxiv_new_header_names_load_like_old_ones(self) -> None:
+        # New producer header: Date (first 10 chars), DOI (arxiv id), Category
+        # replace Published, ID, Categories (gha-rxiv-feed-action#107).
+        old = eval_papers.load_papers(_FIXTURE_ARXIV_PATH, server="arxiv")
+        new = eval_papers.load_papers(_FIXTURE_ARXIV_NEW_PATH, server="arxiv")
+        self.assertEqual(new, old)
+        self.assertEqual(new[0].doi, "2406.09418")
+        self.assertEqual(new[0].date, "2024-06-13")
+        self.assertEqual(new[0].category, "cs.CV")
 
 
 # ---------------------------------------------------------------------------

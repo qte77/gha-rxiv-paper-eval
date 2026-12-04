@@ -151,6 +151,41 @@ def test_paper_from_arxiv_2024_still_works_without_categories() -> None:
     assert paper.category == ""
 
 
+_ARXIV_ROW_NEW: dict[str, str] = {
+    # New producer header names (gha-rxiv-feed-action#107): Date holds the
+    # first 10 chars of the old Published, DOI replaces ID, Category replaces
+    # Categories (still ";"-joined).
+    "Date": "2026-05-19",
+    "ISOWeek": "21",
+    "Updated": "2026-05-19T17:59:54Z",
+    "DOI": "2605.20185",
+    "Version": "1",
+    "Title": "'PiG-Avatar: Hierarchical Neural-Field-Guided Gaussian Avatars'",
+    "Category": "cs.GR;cs.CV",
+    "Authors": "Doe, J.; Roe, R.",
+    "Abstract": "We present PiG-Avatar, a hierarchical neural-field model for animatable avatars.",
+}
+
+
+def test_paper_from_arxiv_new_header_names_match_old() -> None:
+    assert _paper_from_arxiv_row(_ARXIV_ROW_NEW) == _paper_from_arxiv_row(_ARXIV_ROW_2026)
+
+
+def test_paper_from_arxiv_new_header_maps_fields() -> None:
+    paper = _paper_from_arxiv_row(_ARXIV_ROW_NEW)
+    assert paper.doi == "2605.20185"
+    assert paper.date == "2026-05-19"
+    assert paper.iso_week == "21"
+    assert paper.category == "cs.GR"
+
+
+def test_arxiv_csv_row_new_header_missing_doi_raises() -> None:
+    bad = dict(_ARXIV_ROW_NEW)
+    del bad["DOI"]
+    with pytest.raises(ValidationError):
+        ArxivCsvRow.model_validate(bad)
+
+
 # ---------------------------------------------------------------------------
 # Verdict
 # ---------------------------------------------------------------------------
