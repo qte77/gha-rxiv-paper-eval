@@ -8,6 +8,7 @@ entries are PR-scoped.
 
 ### Added
 
+- `RXIV_EVAL_EXTRACTION_JSON_MODE=1` (default off): the extraction call sends `response_format: {"type": "json_object"}`; a 400/422 falls back to the plain call. The YES/NO relevance call never uses it (#111, leaves #111 open: not yet checked against Workers AI)
 - `ArxivCsvRow` accepts the renamed arxiv producer headers (`Date`, `DOI`, `Category`) as well as the legacy ones (`Published`, `ID`, `Categories`), so the eval keeps working across the gha-rxiv-feed-action header rename (qte77/gha-rxiv-feed-action#107)
 - Licensed under Apache-2.0: `LICENSE`, the `license` field in `pyproject.toml`, and a README badge and section.
 

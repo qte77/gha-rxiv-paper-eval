@@ -160,6 +160,9 @@ Environment knobs (`RXIV_EVAL_*`):
   token for the LLM endpoint. Falls back to `GH_TOKEN` when unset (works
   only against GitHub Models' now-retired endpoint). Workflow secret:
   `llm-api-key`.
+- `EXTRACTION_JSON_MODE` — `1` makes the extraction call send
+  `response_format: json_object`; a 400/422 falls back to the plain call.
+  Default off; not yet checked against Workers AI (#111).
 - `OFFLINE` / `STUB_MODE` — stub the LLM in tests (`yes` / `no` / `hash` /
   `flaky`).
 - `DECIDE_DIR` — directory holding a checkout of `qte77/.github`'s
