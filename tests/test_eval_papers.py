@@ -1521,6 +1521,98 @@ class ExtractFieldsRetryTests(unittest.TestCase):
         self.assertEqual(mock_call.call_count, 1)
 
 
+def _payload_of(mock_urlopen, index: int = -1) -> dict:
+    return json.loads(mock_urlopen.call_args_list[index].args[0].data)
+
+
+def _chat_reply(content: str) -> io.BytesIO:
+    return _fake_response({"choices": [{"message": {"role": "assistant", "content": content}}]})
+
+
+def _http_error(code: int, body: bytes = b"{}") -> urllib.error.HTTPError:
+    return urllib.error.HTTPError(
+        url=eval_papers.GITHUB_MODELS_URL,
+        code=code,
+        msg="err",
+        hdrs=None,  # type: ignore[arg-type]
+        fp=io.BytesIO(body),
+    )
+
+
+class JsonModeRequestTests(unittest.TestCase):
+    """`gh_models_rest(json_mode=True)` asks the provider for a JSON object (#111)."""
+
+    def setUp(self) -> None:
+        env = patch.dict(os.environ, {"GH_TOKEN": "fake-token"})
+        env.start()
+        self.addCleanup(env.stop)
+
+    def _post(self, **kwargs) -> dict:
+        with patch("urllib.request.urlopen", return_value=_yes_response()) as mock_urlopen:
+            eval_papers.gh_models_rest("m", "s", "u", max_tokens=4, **kwargs)
+        return _payload_of(mock_urlopen)
+
+    def test_json_mode_adds_response_format_json_object(self) -> None:
+        self.assertEqual(self._post(json_mode=True)["response_format"], {"type": "json_object"})
+
+    def test_default_payload_has_no_response_format(self) -> None:
+        self.assertNotIn("response_format", self._post())
+
+
+class ExtractFieldsJsonModeTests(unittest.TestCase):
+    """The extraction call opts into JSON mode via RXIV_EVAL_EXTRACTION_JSON_MODE (#111).
+
+    Opt-in because Cloudflare's docs do not say whether `response_format` works
+    through `/v1/chat/completions`; a 400/422 falls back to today's plain call.
+    """
+
+    def setUp(self) -> None:
+        env = patch.dict(os.environ, {"GH_TOKEN": "fake-token"})
+        env.start()
+        self.addCleanup(env.stop)
+
+    def _extract(self, side_effect, *, json_mode: bool):
+        extra = {"RXIV_EVAL_EXTRACTION_JSON_MODE": "1"} if json_mode else {}
+        with (
+            patch.dict(os.environ, extra),
+            patch("urllib.request.urlopen", side_effect=side_effect) as mock_urlopen,
+        ):
+            ef = eval_papers.extract_fields("an abstract", model="m", system_prompt="p")
+        return ef, mock_urlopen
+
+    def test_opt_in_sends_json_mode(self) -> None:
+        ef, mock_urlopen = self._extract([_chat_reply('{"summary": "S"}')], json_mode=True)
+        self.assertEqual(ef.summary, "S")
+        self.assertEqual(_payload_of(mock_urlopen)["response_format"], {"type": "json_object"})
+
+    def test_off_by_default(self) -> None:
+        ef, mock_urlopen = self._extract([_chat_reply('{"summary": "S"}')], json_mode=False)
+        self.assertEqual(ef.summary, "S")
+        self.assertNotIn("response_format", _payload_of(mock_urlopen))
+
+    def test_rejected_response_format_falls_back_to_plain_call(self) -> None:
+        ef, mock_urlopen = self._extract(
+            [_http_error(400, b"response_format unsupported"), _chat_reply('{"summary": "S"}')],
+            json_mode=True,
+        )
+        self.assertEqual(ef.summary, "S")
+        self.assertEqual(mock_urlopen.call_count, 2)
+        self.assertIn("response_format", _payload_of(mock_urlopen, 0))
+        self.assertNotIn("response_format", _payload_of(mock_urlopen, 1))
+
+    def test_credential_error_is_not_retried_without_json_mode(self) -> None:
+        with self.assertRaises(RuntimeError):
+            self._extract([_http_error(401)], json_mode=True)
+
+    def test_relevance_call_never_uses_json_mode(self) -> None:
+        with (
+            patch.dict(os.environ, {"RXIV_EVAL_EXTRACTION_JSON_MODE": "1"}),
+            patch("urllib.request.urlopen", return_value=_yes_response()) as mock_urlopen,
+        ):
+            eval_papers.gh_models_rest("m", "s", "u", max_tokens=4)
+        self.assertNotIn("response_format", _payload_of(mock_urlopen))
+
+
 class RunExtractionPassCountTests(unittest.TestCase):
     """The extraction pass reports how many replies stayed unparseable."""
 
