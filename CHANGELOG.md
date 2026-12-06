@@ -6,6 +6,8 @@ entries are PR-scoped.
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-06
+
 ### Added
 
 - `RXIV_EVAL_EXTRACTION_JSON_MODE=1` (default off): the extraction call sends `response_format: {"type": "json_object"}`; a 400/422 falls back to the plain call. The YES/NO relevance call never uses it (#111, leaves #111 open: not yet checked against Workers AI)
