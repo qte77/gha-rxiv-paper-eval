@@ -6,6 +6,8 @@ entries are PR-scoped.
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-12
+
 ### Security
 
 - Dev dependency `bump-my-version` installs only on Python 3.11+, so the lock takes wcmatch 13.0 (Dependabot alert 9, fixed in 11.2, which needs Python 3.11) and bracex 3.2.4. The package itself still supports Python 3.10. This also clears the failing Dependabot security update job.
