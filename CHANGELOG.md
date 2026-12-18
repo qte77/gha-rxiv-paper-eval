@@ -6,6 +6,10 @@ entries are PR-scoped.
 
 ## [Unreleased]
 
+### Changed
+
+- `.github/dependabot.yml`: version updates once a month instead of once a week, one PR per ecosystem, major versions included
+
 ## [0.8.1] - 2026-12-12
 
 ### Security

@@ -3,33 +3,25 @@ updates:
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
-      interval: "weekly"
+      interval: "monthly"
     groups:
       actions-security-updates:
         applies-to: security-updates
         patterns:
           - "*"
       actions-version-updates:
-        applies-to: version-updates
-        patterns:
-          - "*"
-        update-types:
-          - "minor"
-          - "patch"
+        applies-to: "version-updates"
+        patterns: ["*"]
 
   - package-ecosystem: "uv"
     directory: "/"
     schedule:
-      interval: "weekly"
+      interval: "monthly"
     groups:
       uv-security-updates:
         applies-to: security-updates
         patterns:
           - "*"
       uv-version-updates:
-        applies-to: version-updates
-        patterns:
-          - "*"
-        update-types:
-          - "minor"
-          - "patch"
+        applies-to: "version-updates"
+        patterns: ["*"]
