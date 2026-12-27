@@ -3,6 +3,7 @@
 
 .SILENT:
 .ONESHELL:
+.SHELLFLAGS := -ec
 .PHONY: \
 	sync setup \
 	test lint complexity validate \
