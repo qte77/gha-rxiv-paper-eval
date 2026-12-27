@@ -10,6 +10,12 @@ entries are PR-scoped.
 
 - `.github/dependabot.yml`: version updates once a month instead of once a week, one PR per ecosystem, major versions included
 
+### Fixed
+
+- `Makefile`: recipes run with `.SHELLFLAGS := -ec`. Under `.ONESHELL` make checked only a recipe's
+  last command, so a failure earlier in a recipe went unnoticed; now the first failing command stops
+  the recipe (qte77/qte77#262)
+
 ## [0.8.1] - 2026-12-12
 
 ### Security
