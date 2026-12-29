@@ -2345,7 +2345,7 @@ class WritePapersFormulaGuardTests(unittest.TestCase):
                 return next(csv.DictReader(f))
 
     def test_formula_leading_characters_are_prefixed_with_a_quote(self) -> None:
-        for lead in ("=", "+", "-", "@", "\t", "\r"):
+        for lead in ("=", "+", "-", "@", "\uff1d", "\uff0b", "\uff0d", "\uff20", "\t", "\r", "\n"):
             with self.subTest(lead=repr(lead)):
                 row = self._write_and_read(Title=f"{lead}HYPERLINK(\"http://x\")")
                 self.assertEqual(row["Title"], f"'{lead}HYPERLINK(\"http://x\")")

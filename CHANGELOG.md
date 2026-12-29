@@ -18,7 +18,8 @@ entries are PR-scoped.
 
 ### Security
 
-- `relevant.csv`: cells that start with `=`, `+`, `-`, `@`, a tab or a carriage return get a leading `'`,
+- `relevant.csv`: cells that start with `=`, `+`, `-`, `@` (or their full-width forms), a tab, a carriage
+  return or a line feed get a leading `'`,
   so a title, author list or abstract from preprint metadata can't run as a spreadsheet formula when the
   artifact is opened (code scanning alert 1, CWE-1236). `feed.csv` is the producer's file and is unchanged.
 

@@ -464,7 +464,8 @@ def load_papers(csv_path: Path, server: str = "biorxiv") -> list[Paper]:
     return [Paper.model_validate(row) for row in rows]
 
 
-_FORMULA_LEADS = ("=", "+", "-", "@", "\t", "\r")
+# = + - @ and their full-width forms, tab, CR, LF (fetch_feed's text mode turns CR into LF).
+_FORMULA_LEADS = ("=", "+", "-", "@", "\uff1d", "\uff0b", "\uff0d", "\uff20", "\t", "\r", "\n")
 
 
 def _csv_safe(value: object) -> object:

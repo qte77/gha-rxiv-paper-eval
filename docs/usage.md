@@ -28,7 +28,8 @@ make smoke SERVER=biorxiv YEAR=2026 WEEK=18 MAX=10 OUT=/tmp/biorxiv-test
 
 Outputs land in `$OUT/` (default `/tmp/rxiv-eval/`): `relevant.csv`,
 `extracts.jsonl`, `summary.md`, and `feed.csv` (raw producer CSV). In `relevant.csv`, a cell that
-starts with `=`, `+`, `-`, `@`, a tab or a carriage return gets a leading `'`, so spreadsheets don't
+starts with `=`, `+`, `-`, `@` (or their full-width forms), a tab, a carriage return or a line feed
+gets a leading `'`, so spreadsheets don't
 run it as a formula; programs reading the file can strip that one character.
 
 ### Offline smoke (stubbed LLM, no provider call)
