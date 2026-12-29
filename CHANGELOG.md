@@ -16,6 +16,13 @@ entries are PR-scoped.
   last command, so a failure earlier in a recipe went unnoticed; now the first failing command stops
   the recipe (qte77/qte77#262)
 
+### Security
+
+- `relevant.csv`: cells that start with `=`, `+`, `-`, `@` (or their full-width forms), a tab, a carriage
+  return or a line feed get a leading `'`,
+  so a title, author list or abstract from preprint metadata can't run as a spreadsheet formula when the
+  artifact is opened (code scanning alert 1, CWE-1236). `feed.csv` is the producer's file and is unchanged.
+
 ## [0.8.1] - 2026-12-12
 
 ### Security
