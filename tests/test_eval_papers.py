@@ -5,6 +5,7 @@ Run locally:
 """
 from __future__ import annotations
 
+import csv
 import datetime as dt
 import io
 import json
@@ -2321,6 +2322,49 @@ class ExtractFieldsFenceTests(unittest.TestCase):
         ef = self._extract('```json\n{"summary": not quoted}\n```')
         self.assertEqual(ef.summary, "")
         self.assertIn("_raw", ef.model_dump())
+
+
+class WritePapersFormulaGuardTests(unittest.TestCase):
+    """`write_papers` must not emit cells a spreadsheet would run as a formula (CWE-1236).
+
+    Title, Authors and Abstract come from public preprint metadata, and
+    relevant.csv ships as a build artifact that people open in spreadsheets.
+    """
+
+    def _write_and_read(self, **overrides: str) -> dict:
+        fields = {
+            "Date": "2026-12-29", "ISOWeek": "52", "DOI": "10.1101/2026.12.01.000001",
+            "Version": "1", "Category": "bioinformatics", "Title": "A plain title",
+            "Authors": "Doe, J.", "Abstract": "Plain abstract.",
+        }
+        fields.update(overrides)
+        with tempfile.TemporaryDirectory() as tmp:
+            dest = pathlib.Path(tmp) / "relevant.csv"
+            eval_papers.write_papers([eval_papers.Paper.model_validate(fields)], dest)
+            with dest.open(newline="") as f:
+                return next(csv.DictReader(f))
+
+    def test_formula_leading_characters_are_prefixed_with_a_quote(self) -> None:
+        for lead in ("=", "+", "-", "@", "\t", "\r"):
+            with self.subTest(lead=repr(lead)):
+                row = self._write_and_read(Title=f"{lead}HYPERLINK(\"http://x\")")
+                self.assertEqual(row["Title"], f"'{lead}HYPERLINK(\"http://x\")")
+
+    def test_guard_applies_to_authors_and_abstract(self) -> None:
+        row = self._write_and_read(Authors="=cmd|' /C calc'!A0", Abstract="@SUM(1+1)")
+        self.assertEqual(row["Authors"], "'=cmd|' /C calc'!A0")
+        self.assertEqual(row["Abstract"], "'@SUM(1+1)")
+
+    def test_ordinary_cells_are_unchanged(self) -> None:
+        row = self._write_and_read()
+        self.assertEqual(row["Title"], "A plain title")
+        self.assertEqual(row["DOI"], "10.1101/2026.12.01.000001")
+        self.assertEqual(row["Date"], "2026-12-29")
+        self.assertEqual(row["Abstract"], "Plain abstract.")
+
+    def test_formula_character_inside_a_cell_is_unchanged(self) -> None:
+        row = self._write_and_read(Title="Effects of x=y on cell growth")
+        self.assertEqual(row["Title"], "Effects of x=y on cell growth")
 
 
 if __name__ == "__main__":

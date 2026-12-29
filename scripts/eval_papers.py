@@ -464,8 +464,22 @@ def load_papers(csv_path: Path, server: str = "biorxiv") -> list[Paper]:
     return [Paper.model_validate(row) for row in rows]
 
 
+_FORMULA_LEADS = ("=", "+", "-", "@", "\t", "\r")
+
+
+def _csv_safe(value: object) -> object:
+    """Prefix a string cell that a spreadsheet would run as a formula (CWE-1236)."""
+    if isinstance(value, str) and value.startswith(_FORMULA_LEADS):
+        return "'" + value
+    return value
+
+
 def write_papers(papers: list[Paper], dest: Path) -> None:
-    """Serialize papers back to a CSV with the canonical column order."""
+    """Serialize papers back to a CSV with the canonical column order.
+
+    Title, Authors and Abstract are public preprint metadata and the file ships
+    as a build artifact, so cells that start like a formula get a leading quote.
+    """
     fieldnames = [
         "Date", "ISOWeek", "DOI", "Version", "Category", "Title", "Authors", "Abstract",
     ]
@@ -473,7 +487,8 @@ def write_papers(papers: list[Paper], dest: Path) -> None:
         w = csv.DictWriter(f, fieldnames=fieldnames)
         w.writeheader()
         for paper in papers:
-            w.writerow(paper.model_dump(by_alias=True))
+            row = paper.model_dump(by_alias=True)
+            w.writerow({k: _csv_safe(v) for k, v in row.items()})
 
 
 def _stub_response(user_prompt: str) -> str:
