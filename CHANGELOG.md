@@ -6,6 +6,11 @@ entries are PR-scoped.
 
 ## [Unreleased]
 
+### Added
+
+- `.github/workflows/ci.yaml`: CI runs `uv lock --check`, so a PR
+  whose `uv.lock` no longer matches `pyproject.toml` fails (qte77/.github#37)
+
 ### Changed
 
 - `.github/dependabot.yml`: version updates once a month instead of once a week, one PR per ecosystem, major versions included
