@@ -17,6 +17,9 @@ entries are PR-scoped.
 
 ### Fixed
 
+- `.claude/settings.json` names the plugin marketplace `qte77-claude-code-plugins`, the `name` in
+  qte77/claude-code-plugins' `marketplace.json`. The old name `qte77-claude-code-utils` no longer
+  resolves on a fresh machine, so its 5 plugins did not install
 - `Makefile`: recipes run with `.SHELLFLAGS := -ec`. Under `.ONESHELL` make checked only a recipe's
   last command, so a failure earlier in a recipe went unnoticed; now the first failing command stops
   the recipe (qte77/qte77#262)
