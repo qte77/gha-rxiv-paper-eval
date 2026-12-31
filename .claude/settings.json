@@ -4,18 +4,18 @@
   },
   "$schema": "https://json.schemastore.org/claude-code-settings.json",
   "extraKnownMarketplaces": {
-    "qte77-claude-code-utils": {
+    "qte77-claude-code-plugins": {
       "source": {
         "source": "github",
-        "repo": "qte77/claude-code-utils-plugin"
+        "repo": "qte77/claude-code-plugins"
       }
     }
   },
   "enabledPlugins": {
-    "python-dev@qte77-claude-code-utils": true,
-    "gha-dev@qte77-claude-code-utils": true,
-    "tdd-core@qte77-claude-code-utils": true,
-    "commit-helper@qte77-claude-code-utils": true,
-    "security-audit@qte77-claude-code-utils": true
+    "python-dev@qte77-claude-code-plugins": true,
+    "gha-dev@qte77-claude-code-plugins": true,
+    "tdd-core@qte77-claude-code-plugins": true,
+    "commit-helper@qte77-claude-code-plugins": true,
+    "security-audit@qte77-claude-code-plugins": true
   }
 }
